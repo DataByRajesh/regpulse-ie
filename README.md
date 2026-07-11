@@ -4,29 +4,17 @@ RegPulse IE is a DORA-oriented operational resilience, control evidence and reme
 
 **Disclaimer:** RegPulse IE is a portfolio demonstration and does not provide legal advice or certify regulatory compliance.
 
-## Problem
+## Sprint 2 Capabilities
 
-Operational resilience teams need a clear way to connect regulatory obligations, internal controls, evidence expectations and review outcomes without implying a misleading compliance percentage.
+Sprint 2 turns the read-only Sprint 1 register into an operational demo workflow:
 
-## Users
-
-Seeded roles include Operational Resilience Analyst, Technology Risk Manager, Control Owner, Compliance Operations Analyst and Internal Reviewer.
-
-## Sprint 1 Capabilities
-
-- Dashboard with live metrics from deterministic SQLite seed data.
-- DORA obligation library with filters and detail pages.
-- Internal control register with filters and detail pages.
-- Linked obligation-control mappings, evidence requirements, assessments and audit previews.
-- Professional placeholders for evidence, assessments, gaps, incidents, third parties, reports and settings.
-
-## Workflow
-
-1. Browse `/dashboard` for readiness indicators.
-2. Filter `/obligations` by domain, priority, status, owner or linked state.
-3. Open an obligation to review simplified interpretation and linked controls.
-4. Filter `/controls` by owner, type, operation, frequency, status or effectiveness.
-5. Open a control to review design, linked obligations, evidence requirements and assessment state.
+- Evidence requests from controls and the evidence queue.
+- Evidence ownership, due dates, due-soon, overdue and expired states.
+- Versioned metadata evidence submissions with rejection feedback and resubmission.
+- Independent evidence approval.
+- Control assessments with approved-evidence linking, effectiveness ratings, findings, submission and approval.
+- Audit timelines for evidence and assessments.
+- Dashboard and control-detail integration.
 
 ## Stack
 
@@ -41,19 +29,10 @@ pnpm demo:reset
 pnpm dev
 ```
 
-## Database Commands
+## Quality Gate
 
 ```bash
-pnpm db:seed
-pnpm db:reset
 pnpm demo:reset
-```
-
-`demo:reset` resets only the project SQLite database and reseeds deterministic data.
-
-## Tests
-
-```bash
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -61,17 +40,17 @@ pnpm test:e2e
 pnpm build
 ```
 
-## Engineering Decisions
+## Demo Workflow
 
-- Server Components query Prisma through `src/lib/queries.ts`; client filter components receive only serialisable options.
-- Query parameters are validated with Zod and empty strings are stripped before enum validation.
-- Display dates use `Europe/Dublin` consistently.
-- Readiness language uses states such as Not assessed, Action required, Partially ready and Ready for review.
+1. Open a control.
+2. Create an evidence request and assign an owner.
+3. Submit evidence metadata.
+4. Start review, reject with feedback, resubmit and approve independently.
+5. Start a control assessment.
+6. Link approved evidence, record effectiveness ratings and findings.
+7. Submit and approve the assessment as a different reviewer.
+8. Inspect audit history.
 
-## Current Limitations
+## Limitations
 
-No authentication, no complete DORA coverage, no legal advice, no certification claims, no real PII, SQLite local demo storage only, and Sprint 1 workflows are read-only. Evidence, gaps, incidents and third-party workflows are deferred.
-
-## Future Sprints
-
-Future work may add authentication, evidence upload and review, gap remediation, incident intake, third-party inventory, reporting exports and role-based permissions.
+No authentication, no real file uploads, no cloud storage, no notifications, no gap/remediation workflow, synthetic data only, local SQLite only, and simplified DORA-oriented interpretation only.

@@ -1,10 +1,10 @@
 # Testing
 
-Vitest covers filter parsing, enum display mappings, readiness metrics, mapping coverage, date formatting, dashboard summary generation, empty-string handling and invalid enum handling.
+Vitest covers evidence transitions, invalid transitions, due-soon and overdue boundaries, expiry, versioning, review independence, assessment transitions, evidence sufficiency, result calculation, approval independence, filters and dashboard metrics.
 
-Playwright uses Chromium and starts an isolated seeded local database via `pnpm demo:reset` before the dev server. It checks dashboard metrics, obligation filtering, detail navigation, control filtering, evidence requirements and placeholder routes without console errors.
+Playwright covers dashboard Sprint 2 metrics, evidence rejection/resubmission/approval, control-detail integration, assessment submission/approval and queue filters.
 
-Quality gate:
+Run:
 
 ```bash
 pnpm demo:reset
