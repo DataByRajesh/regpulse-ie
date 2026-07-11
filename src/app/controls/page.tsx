@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { FilterBar } from "@/components/filters";
+import { Badge, DataTable, EmptyState, PageHeader, Td, Th } from "@/components/ui";
+import { parseControlFilters } from "@/lib/filters";
+import { getControls, getReferenceData } from "@/lib/queries";
+import { badgeTone, controlStatusLabels, controlTypeLabels, effectivenessLabels, formatDate, frequencyLabels, operationTypeLabels } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+export default async function ControlsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const filters = parseControlFilters(params);
+  const [{ users }, controls] = await Promise.all([getReferenceData(), getControls(filters)]);
+  return <><PageHeader eyebrow="Controls" title="Internal control register" description="Read-only register of Sprint 1 controls, ownership, frequency, evidence expectations and review state." /><FilterBar fields={[{ name: "search", label: "Search" }, { name: "owner", label: "Owner", options: users.map((u) => ({ value: u.id, label: u.name })) }, { name: "controlType", label: "Type", options: Object.entries(controlTypeLabels).map(([value,label]) => ({ value, label })) }, { name: "operationType", label: "Operation", options: Object.entries(operationTypeLabels).map(([value,label]) => ({ value, label })) }, { name: "frequency", label: "Frequency", options: Object.entries(frequencyLabels).map(([value,label]) => ({ value, label })) }, { name: "status", label: "Status", options: Object.entries(controlStatusLabels).map(([value,label]) => ({ value, label })) }, { name: "effectiveness", label: "Effectiveness", options: Object.entries(effectivenessLabels).map(([value,label]) => ({ value, label })) }]} />{controls.length === 0 ? <EmptyState title="No controls match these filters" body="Clear filters or run the deterministic seed again." /> : <DataTable><thead><tr><Th>Control</Th><Th>Owner</Th><Th>Type</Th><Th>Operation</Th><Th>Frequency</Th><Th>Status</Th><Th>Effectiveness</Th><Th>Obligations</Th><Th>Next review</Th></tr></thead><tbody className="divide-y divide-slate-100">{controls.map((item) => <tr key={item.id}><Td><Link className="font-medium text-teal-700" href={`/controls/${item.id}`}>{item.controlReference} {item.title}</Link></Td><Td>{item.owner.name}</Td><Td>{controlTypeLabels[item.controlType]}</Td><Td>{operationTypeLabels[item.operationType]}</Td><Td>{frequencyLabels[item.frequency]}</Td><Td><Badge tone={badgeTone(item.status)}>{controlStatusLabels[item.status]}</Badge></Td><Td><Badge tone={badgeTone(item.effectiveness)}>{effectivenessLabels[item.effectiveness]}</Badge></Td><Td>{item.obligationMappings.length}</Td><Td>{item.assessments[0] ? formatDate(item.assessments[0].nextReviewDate) : "Not scheduled"}</Td></tr>)}</tbody></DataTable>}</>;
+}
