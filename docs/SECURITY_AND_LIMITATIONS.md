@@ -2,19 +2,22 @@
 
 RegPulse IE is a portfolio demonstration and does not provide legal advice or certify regulatory compliance.
 
-Limitations:
+Sprint 2 limitations:
 
-- Simplified regulatory content only.
-- No complete DORA coverage.
 - No authentication or authorisation.
-- Synthetic data only, no real PII.
+- Demo acting users are selected through deterministic forms/seeded actors.
+- Metadata/reference evidence only; no real file uploads.
+- No cloud storage.
+- No production notifications.
+- No real customer data or real PII.
+- Synthetic DORA-oriented interpretation only.
+- No gap/remediation workflow.
 - SQLite local demo database.
-- Read-only Sprint 1 workflows.
-- Evidence, gaps, incidents, reports and third-party operational workflows are deferred.
 
-Security posture:
+Security-oriented decisions:
 
-- Prisma is only imported through server-side query modules.
-- Query parameters are validated with Zod.
-- No secrets are required beyond local `DATABASE_URL`.
-- The local `.env` uses a project SQLite file only.
+- Prisma is used from server-side query and service layers only.
+- Mutations validate inputs with Zod.
+- Workflow transitions are enforced in pure domain logic and service logic.
+- Audit events are append-only in normal workflows.
+- Stale forms use `updatedAt` optimistic-concurrency checks.

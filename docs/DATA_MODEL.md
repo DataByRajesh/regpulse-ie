@@ -1,7 +1,14 @@
 # Data Model
 
-The Prisma schema models users, one regulatory framework, regulatory domains, obligations, controls, obligation-control mappings, evidence requirements, control assessments and audit events.
+Sprint 2 extends the Sprint 1 model with:
 
-Seed counts: 6 users, 1 framework, 6 domains, 18 obligations, 15 controls, 24 mappings, 20 evidence requirements, 8 assessments and 12 audit events.
+- `EvidenceRequest`
+- `EvidenceSubmission`
+- `EvidenceReview`
+- `AssessmentEvidenceLink`
+- `AssessmentFinding`
+- Extended `ControlAssessment` fields for status, references, period, submission, approval and management response.
 
-All IDs and timestamps are deterministic. Data is synthetic and contains no real PII.
+The local SQLite demo stores enum-like values as text with TypeScript/Zod validation and central display labels. This preserves Prisma/SQLite compatibility for the portfolio demo.
+
+Seed scenarios include draft, requested, due-soon, overdue, submitted, under-review, rejected, resubmitted, approved and expired evidence, plus draft, submitted and approved assessment cases with findings.

@@ -1,48 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { parseControlFilters, parseObligationFilters } from "@/lib/filters";
+import { parseControlFilters, parseEvidenceFilters, parseObligationFilters } from "@/lib/filters";
 import { coverageLabels, formatDate, obligationStatusLabels } from "@/lib/format";
 import { calculateDashboardSummary, calculateMappingCoverage } from "@/lib/metrics";
+import { canDecideEvidence, canTransitionEvidence, getEvidenceHealthState, isDueSoon, isExpired, isOverdue, nextSubmissionVersion } from "@/lib/evidence-rules";
+import { calculateOverallResult, canApproveAssessment, canTransitionAssessment, hasSufficientApprovedEvidence } from "@/lib/assessment-rules";
 
 describe("filter parsing", () => {
-  it("strips empty strings before obligation enum validation", () => {
-    expect(parseObligationFilters({ status: "", priority: "HIGH", search: "incident" })).toEqual({ priority: "HIGH", search: "incident" });
-  });
-
-  it("rejects invalid obligation enum values", () => {
-    expect(() => parseObligationFilters({ status: "CERTIFIED" })).toThrow();
-  });
-
-  it("parses control filters and strips empty strings", () => {
-    expect(parseControlFilters({ frequency: "", effectiveness: "INEFFECTIVE" })).toEqual({ effectiveness: "INEFFECTIVE" });
-  });
-
-  it("rejects invalid control enum values", () => {
-    expect(() => parseControlFilters({ controlType: "RANDOM" })).toThrow();
-  });
+  it("strips empty strings before obligation enum validation", () => { expect(parseObligationFilters({ status: "", priority: "HIGH", search: "incident" })).toEqual({ priority: "HIGH", search: "incident" }); });
+  it("rejects invalid obligation enum values", () => { expect(() => parseObligationFilters({ status: "CERTIFIED" })).toThrow(); });
+  it("parses control filters and strips empty strings", () => { expect(parseControlFilters({ frequency: "", effectiveness: "INEFFECTIVE" })).toEqual({ effectiveness: "INEFFECTIVE" }); });
+  it("rejects invalid control enum values", () => { expect(() => parseControlFilters({ controlType: "RANDOM" })).toThrow(); });
+  it("parses evidence filters", () => { expect(parseEvidenceFilters({ status: "APPROVED", health: "" })).toEqual({ status: "APPROVED" }); });
 });
 
 describe("display and metrics", () => {
-  it("centralises enum labels", () => {
-    expect(obligationStatusLabels.ACTION_REQUIRED).toBe("Action required");
-    expect(coverageLabels.SUPPORTING).toBe("Supporting");
-  });
+  it("centralises enum labels", () => { expect(obligationStatusLabels.ACTION_REQUIRED).toBe("Action required"); expect(coverageLabels.SUPPORTING).toBe("Supporting"); });
+  it("formats dates in the display timezone", () => { expect(formatDate("2026-01-15T09:00:00.000Z")).toContain("2026"); });
+  it("calculates mapping coverage", () => { expect(calculateMappingCoverage([{ coverageLevel: "FULL" }])).toBe("Ready for review"); expect(calculateMappingCoverage([{ coverageLevel: "SUPPORTING" }])).toBe("Partially ready"); expect(calculateMappingCoverage([])).toBe("Not assessed"); });
+  it("generates dashboard summaries", () => { const summary = calculateDashboardSummary([{ status: "MAPPED", controlMappings: [{ coverageLevel: "FULL" }] }, { status: "ACTION_REQUIRED", controlMappings: [] }], [{ status: "ACTIVE", effectiveness: "EFFECTIVE", assessments: [{ overallResult: "SATISFACTORY", nextReviewDate: new Date("2026-01-25T00:00:00.000Z") }] }, { status: "UNDER_REVIEW", effectiveness: "INEFFECTIVE", assessments: [] }, { status: "DRAFT", effectiveness: "NOT_ASSESSED", assessments: [] }], new Date("2026-01-15T00:00:00.000Z")); expect(summary).toMatchObject({ totalObligations: 2, obligationsMapped: 1, obligationsRequiringAction: 1, activeControls: 1, controlsNeedingReview: 1, controlsNotAssessed: 1, ineffectiveControls: 1, upcomingAssessmentReviews: 1 }); });
+});
 
-  it("formats dates in the display timezone", () => {
-    expect(formatDate("2026-01-15T09:00:00.000Z")).toContain("2026");
-  });
+describe("evidence workflow rules", () => {
+  const now = new Date("2026-01-15T00:00:00.000Z");
+  it("allows valid transitions and blocks invalid transitions", () => { expect(canTransitionEvidence("DRAFT", "REQUESTED")).toBe(true); expect(canTransitionEvidence("REQUESTED", "APPROVED")).toBe(false); expect(canTransitionEvidence("DRAFT", "SUBMITTED")).toBe(false); });
+  it("handles due soon, overdue and expiry boundaries", () => { expect(isDueSoon(new Date("2026-01-22T00:00:00.000Z"), now)).toBe(true); expect(isOverdue(new Date("2026-01-14T00:00:00.000Z"), now, "REQUESTED")).toBe(true); expect(isExpired(new Date("2026-01-14T00:00:00.000Z"), now, "APPROVED")).toBe(true); });
+  it("versions resubmissions", () => { expect(nextSubmissionVersion([{ submissionVersion: 1 }])).toBe(2); });
+  it("requires independent review and rejection feedback", () => { expect(canDecideEvidence("UNDER_REVIEW", "usr-2", "usr-1", "APPROVE", "")).toBe(true); expect(canDecideEvidence("UNDER_REVIEW", "usr-1", "usr-1", "APPROVE", "")).toBe(false); expect(canDecideEvidence("UNDER_REVIEW", "usr-2", "usr-1", "REJECT", "")).toBe(false); });
+  it("calculates health states", () => { expect(getEvidenceHealthState({ status: "REQUESTED", dueDate: new Date("2026-01-14T00:00:00.000Z") }, now)).toBe("OVERDUE"); expect(getEvidenceHealthState({ status: "APPROVED", validityEndDate: new Date("2026-02-01T00:00:00.000Z") }, now)).toBe("APPROVED"); });
+});
 
-  it("calculates mapping coverage", () => {
-    expect(calculateMappingCoverage([{ coverageLevel: "FULL" }])).toBe("Ready for review");
-    expect(calculateMappingCoverage([{ coverageLevel: "SUPPORTING" }])).toBe("Partially ready");
-    expect(calculateMappingCoverage([])).toBe("Not assessed");
-  });
-
-  it("generates dashboard summaries", () => {
-    const summary = calculateDashboardSummary(
-      [{ status: "MAPPED", controlMappings: [{ coverageLevel: "FULL" }] }, { status: "ACTION_REQUIRED", controlMappings: [] }],
-      [{ status: "ACTIVE", effectiveness: "EFFECTIVE", assessments: [{ overallResult: "SATISFACTORY", nextReviewDate: new Date("2026-01-25T00:00:00.000Z") }] }, { status: "UNDER_REVIEW", effectiveness: "INEFFECTIVE", assessments: [] }, { status: "DRAFT", effectiveness: "NOT_ASSESSED", assessments: [] }],
-      new Date("2026-01-15T00:00:00.000Z"),
-    );
-    expect(summary).toMatchObject({ totalObligations: 2, obligationsMapped: 1, obligationsRequiringAction: 1, activeControls: 1, controlsNeedingReview: 1, controlsNotAssessed: 1, ineffectiveControls: 1, upcomingAssessmentReviews: 1 });
-  });
+describe("assessment workflow rules", () => {
+  const now = new Date("2026-01-15T00:00:00.000Z");
+  it("allows valid transitions and blocks direct approval", () => { expect(canTransitionAssessment("DRAFT", "IN_PROGRESS")).toBe(true); expect(canTransitionAssessment("DRAFT", "APPROVED")).toBe(false); });
+  it("excludes expired or rejected evidence from sufficiency", () => { expect(hasSufficientApprovedEvidence([{ requestStatus: "APPROVED", validityEndDate: new Date("2026-02-01T00:00:00.000Z") }], now)).toBe(true); expect(hasSufficientApprovedEvidence([{ requestStatus: "REJECTED" }], now)).toBe(false); expect(hasSufficientApprovedEvidence([{ requestStatus: "APPROVED", validityEndDate: new Date("2026-01-01T00:00:00.000Z") }], now)).toBe(false); });
+  it("calculates overall result deterministically", () => { expect(calculateOverallResult({ design: "EFFECTIVE", operation: "EFFECTIVE", hasApprovedEvidence: true, findings: [] })).toBe("SATISFACTORY"); expect(calculateOverallResult({ design: "PARTIALLY_EFFECTIVE", operation: "EFFECTIVE", hasApprovedEvidence: true, findings: [] })).toBe("NEEDS_IMPROVEMENT"); expect(calculateOverallResult({ design: "EFFECTIVE", operation: "EFFECTIVE", hasApprovedEvidence: true, findings: [{ severity: "CRITICAL", status: "OPEN" }] })).toBe("UNSATISFACTORY"); expect(calculateOverallResult({ design: "EFFECTIVE", operation: "EFFECTIVE", hasApprovedEvidence: false, findings: [] })).toBe("NOT_ASSESSED"); });
+  it("requires independent assessment approval and rejection comments", () => { expect(canApproveAssessment("SUBMITTED", "usr-2", "usr-1", "", "APPROVE")).toBe(true); expect(canApproveAssessment("SUBMITTED", "usr-1", "usr-1", "", "APPROVE")).toBe(false); expect(canApproveAssessment("SUBMITTED", "usr-2", "usr-1", "", "REJECT")).toBe(false); });
 });
