@@ -7,6 +7,11 @@ const dt = (offset: number) => new Date(now.getTime() + offset * day);
 
 async function main() {
   await prisma.auditEvent.deleteMany();
+  await prisma.assessmentFinding.deleteMany();
+  await prisma.assessmentEvidenceLink.deleteMany();
+  await prisma.evidenceReview.deleteMany();
+  await prisma.evidenceSubmission.deleteMany();
+  await prisma.evidenceRequest.deleteMany();
   await prisma.controlAssessment.deleteMany();
   await prisma.evidenceRequirement.deleteMany();
   await prisma.obligationControlMapping.deleteMany();
@@ -80,12 +85,44 @@ async function main() {
 
   const assessments = [[1,"SATISFACTORY",30],[2,"NEEDS_IMPROVEMENT",20],[3,"NEEDS_IMPROVEMENT",25],[4,"SATISFACTORY",40],[7,"NEEDS_IMPROVEMENT",15],[9,"UNSATISFACTORY",10],[10,"SATISFACTORY",50],[14,"SATISFACTORY",35]] as const;
   for (const [ctl, result, nextOffset] of assessments) {
-    await prisma.controlAssessment.create({ data: { id: `ass-${String(ctl).padStart(3,"0")}`, controlId: `ctl-${String(ctl).padStart(3,"0")}`, assessmentDate: dt(-30 + ctl), assessorId: "usr-005", designEffectiveness: result, operatingEffectiveness: result, overallResult: result, findingsSummary: result === "SATISFACTORY" ? "No material exceptions in synthetic assessment." : "Synthetic exceptions require owner review and tracked remediation.", nextReviewDate: dt(nextOffset), createdAt: now, updatedAt: now } });
+    await prisma.controlAssessment.create({ data: { id: `ass-${String(ctl).padStart(3,"0")}`, controlId: `ctl-${String(ctl).padStart(3,"0")}`, assessmentReference: `ASS-SEED-${String(ctl).padStart(3,"0")}`, assessmentDate: dt(-30 + ctl), assessmentPeriodStart: dt(-120), assessmentPeriodEnd: dt(-30), assessorId: "usr-005", status: "APPROVED", startedById: "usr-005", submittedById: "usr-005", approvedById: "usr-002", startedAt: dt(-35), submittedAt: dt(-32), approvedAt: dt(-31), designEffectiveness: result === "SATISFACTORY" ? "EFFECTIVE" : result === "UNSATISFACTORY" ? "INEFFECTIVE" : "PARTIALLY_EFFECTIVE", operatingEffectiveness: result === "SATISFACTORY" ? "EFFECTIVE" : result === "UNSATISFACTORY" ? "INEFFECTIVE" : "PARTIALLY_EFFECTIVE", overallResult: result, findingsSummary: result === "SATISFACTORY" ? "No material exceptions in synthetic assessment." : "Synthetic exceptions require owner review and tracked remediation.", managementResponse: "Seeded management response for Sprint 2 assessment history.", nextReviewDate: dt(nextOffset), createdAt: now, updatedAt: now } });
   }
 
-  for (let i = 1; i <= 12; i++) {
+
+  const evidenceRequests = [
+    ["evreq-001", "EVREQ-DRAFT", "evr-001", "ctl-001", "usr-003", "usr-001", "DRAFT", -2, 60],
+    ["evreq-002", "EVREQ-ONTRACK", "evr-002", "ctl-002", "usr-003", "usr-001", "REQUESTED", 20, 80],
+    ["evreq-003", "EVREQ-DUESOON", "evr-003", "ctl-003", "usr-003", "usr-001", "REQUESTED", 5, 95],
+    ["evreq-004", "EVREQ-OVERDUE", "evr-004", "ctl-004", "usr-001", "usr-002", "REQUESTED", -5, 45],
+    ["evreq-005", "EVREQ-SUBMITTED", "evr-005", "ctl-005", "usr-001", "usr-002", "SUBMITTED", 8, 70],
+    ["evreq-006", "EVREQ-REVIEW", "evr-006", "ctl-006", "usr-004", "usr-002", "UNDER_REVIEW", 7, 70],
+    ["evreq-007", "EVREQ-REJECTED", "evr-007", "ctl-007", "usr-002", "usr-004", "REJECTED", 7, 70],
+    ["evreq-008", "EVREQ-RESUBMITTED", "evr-008", "ctl-008", "usr-001", "usr-004", "SUBMITTED", 10, 90],
+    ["evreq-009", "EVREQ-APPROVED", "evr-009", "ctl-009", "usr-005", "usr-001", "APPROVED", 10, 90],
+    ["evreq-010", "EVREQ-EXPIRED", "evr-010", "ctl-010", "usr-006", "usr-001", "APPROVED", -20, -1],
+  ] as const;
+  for (const [id, requestReference, requirementId, controlId, ownerId, requestedById, status, dueOffset, validOffset] of evidenceRequests) {
+    await prisma.evidenceRequest.create({ data: { id, requestReference, requirementId, controlId, ownerId, requestedById, status, requestDescription: `Seeded ${status.toLowerCase()} evidence request scenario.`, dueDate: dt(dueOffset), validityEndDate: dt(validOffset), requestedAt: dt(-14), submittedAt: ["SUBMITTED","UNDER_REVIEW","APPROVED","REJECTED"].includes(status) ? dt(-4) : null, reviewedAt: ["UNDER_REVIEW","APPROVED","REJECTED"].includes(status) ? dt(-3) : null, approvedAt: status === "APPROVED" ? dt(-2) : null, rejectedAt: status === "REJECTED" ? dt(-2) : null, createdAt: dt(-15), updatedAt: dt(-1) } });
+  }
+  const submissionRows = [
+    ["evsub-005-v1", "evreq-005", 1, "usr-001", null], ["evsub-006-v1", "evreq-006", 1, "usr-004", null], ["evsub-007-v1", "evreq-007", 1, "usr-002", null], ["evsub-008-v1", "evreq-008", 1, "usr-001", null], ["evsub-008-v2", "evreq-008", 2, "usr-001", "evsub-008-v1"], ["evsub-009-v1", "evreq-009", 1, "usr-005", null], ["evsub-010-v1", "evreq-010", 1, "usr-006", null],
+  ] as const;
+  for (const [id, requestId, version, submittedById, supersedesSubmissionId] of submissionRows) {
+    await prisma.evidenceSubmission.create({ data: { id, requestId, submissionVersion: version, title: `Seeded evidence version ${version}`, description: "Synthetic metadata-only evidence submission for Sprint 2.", sourceReference: `DOC-${id.toUpperCase()}`, evidenceDate: dt(-6 + version), submittedById, submittedAt: dt(-5 + version), supersedesSubmissionId, createdAt: dt(-5 + version), updatedAt: dt(-5 + version) } });
+  }
+  await prisma.evidenceReview.create({ data: { id: "evrev-007-v1", submissionId: "evsub-007-v1", reviewerId: "usr-005", decision: "REJECT", reviewComment: "Missing restoration outcome and owner sign-off.", reviewedAt: dt(-2), createdAt: dt(-2) } });
+  await prisma.evidenceReview.create({ data: { id: "evrev-009-v1", submissionId: "evsub-009-v1", reviewerId: "usr-002", decision: "APPROVE", reviewComment: "Evidence is complete for demo assessment use.", reviewedAt: dt(-2), createdAt: dt(-2) } });
+  await prisma.evidenceReview.create({ data: { id: "evrev-010-v1", submissionId: "evsub-010-v1", reviewerId: "usr-002", decision: "APPROVE", reviewComment: "Approved but validity has now expired.", reviewedAt: dt(-10), createdAt: dt(-10) } });
+
+  await prisma.controlAssessment.create({ data: { id: "ass-020", controlId: "ctl-009", assessmentReference: "ASS-DRAFT-020", assessmentDate: dt(-2), assessmentPeriodStart: dt(-30), assessmentPeriodEnd: dt(0), assessorId: "usr-005", status: "DRAFT", startedById: "usr-005", startedAt: dt(-2), designEffectiveness: "NOT_ASSESSED", operatingEffectiveness: "NOT_ASSESSED", overallResult: "NOT_ASSESSED", findingsSummary: "", managementResponse: "", nextReviewDate: dt(20), createdAt: dt(-2), updatedAt: dt(-2) } });
+  await prisma.controlAssessment.create({ data: { id: "ass-021", controlId: "ctl-008", assessmentReference: "ASS-SUBMITTED-021", assessmentDate: dt(-1), assessmentPeriodStart: dt(-40), assessmentPeriodEnd: dt(-1), assessorId: "usr-005", status: "SUBMITTED", startedById: "usr-005", submittedById: "usr-005", startedAt: dt(-3), submittedAt: dt(-1), designEffectiveness: "PARTIALLY_EFFECTIVE", operatingEffectiveness: "PARTIALLY_EFFECTIVE", overallResult: "NEEDS_IMPROVEMENT", findingsSummary: "Evidence resubmission requires approval before closure.", managementResponse: "Control owner accepts improvement actions.", nextReviewDate: dt(35), createdAt: dt(-3), updatedAt: dt(-1) } });
+  await prisma.assessmentEvidenceLink.create({ data: { id: "asslink-009", assessmentId: "ass-009", submissionId: "evsub-009-v1", linkageRationale: "Approved evidence supports current assessment.", createdAt: dt(-1) } });
+  await prisma.assessmentFinding.create({ data: { id: "find-009", assessmentId: "ass-009", findingReference: "FIND-SEED-009", title: "High severity remediation tracking weakness", description: "Remediation evidence is incomplete for the ineffective control scenario.", severity: "HIGH", recommendation: "Define owner review and closure evidence expectations.", ownerId: "usr-005", targetDate: dt(30), status: "OPEN", createdAt: dt(-1), updatedAt: dt(-1) } });
+
+  for (let i = 1; i <= 32; i++) {
     await prisma.auditEvent.create({ data: { id: `aud-${String(i).padStart(3,"0")}`, entityType: i % 2 === 0 ? "Control" : "RegulatoryObligation", entityId: i % 2 === 0 ? `ctl-${String(i).padStart(3,"0")}` : `obl-${String(i).padStart(3,"0")}`, action: i % 3 === 0 ? "Reviewed" : "Seeded", actorId: users[(i - 1) % users.length][0], summary: "Deterministic Sprint 1 audit preview event for demonstration data.", createdAt: dt(-i) } });
   }
 }
 
 main().finally(async () => prisma.$disconnect());
+
