@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String @id
+  name        String
+  email       String @unique
+  roleTitle   String
+  department  String
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  obligations RegulatoryObligation[]
+  controls    Control[]
+  assessments ControlAssessment[]
+  auditEvents AuditEvent[]
+}
+
+model RegulatoryFramework {
+  id              String @id
+  code            String @unique
+  name            String
+  jurisdiction    String
+  versionLabel    String
+  effectiveDate   DateTime
+  sourceReference String
+  description     String
+  active          Boolean @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  domains         RegulatoryDomain[]
+  obligations     RegulatoryObligation[]
+}
+
+model RegulatoryDomain {
+  id          String @id
+  code        String @unique
+  name        String
+  description String
+  sortOrder   Int
+  frameworkId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  framework   RegulatoryFramework @relation(fields: [frameworkId], references: [id])
+  obligations RegulatoryObligation[]
+}
+
+model RegulatoryObligation {
+  id                     String @id
+  reference              String @unique
+  title                  String
+  requirementSummary     String
+  businessInterpretation String
+  applicabilityNotes     String
+  status                 String
+  priority               String
+  frameworkId            String
+  domainId               String
+  ownerId                String
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  framework              RegulatoryFramework @relation(fields: [frameworkId], references: [id])
+  domain                 RegulatoryDomain @relation(fields: [domainId], references: [id])
+  owner                  User @relation(fields: [ownerId], references: [id])
+  controlMappings        ObligationControlMapping[]
+}
+
+model Control {
+  id                   String @id
+  controlReference     String @unique
+  title                String
+  objective            String
+  description          String
+  controlType          String
+  operationType        String
+  frequency            String
+  status               String
+  effectiveness        String
+  ownerId              String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  owner                User @relation(fields: [ownerId], references: [id])
+  obligationMappings   ObligationControlMapping[]
+  evidenceRequirements EvidenceRequirement[]
+  assessments          ControlAssessment[]
+}
+
+model ObligationControlMapping {
+  id               String @id
+  obligationId     String
+  controlId        String
+  mappingRationale String
+  coverageLevel    String
+  createdAt        DateTime @default(now())
+  obligation       RegulatoryObligation @relation(fields: [obligationId], references: [id])
+  control          Control @relation(fields: [controlId], references: [id])
+  @@unique([obligationId, controlId])
+}
+
+model EvidenceRequirement {
+  id           String @id
+  reference    String @unique
+  title        String
+  description  String
+  evidenceType String
+  frequency    String
+  mandatory    Boolean
+  controlId    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  control      Control @relation(fields: [controlId], references: [id])
+}
+
+model ControlAssessment {
+  id                     String @id
+  controlId              String
+  assessmentDate         DateTime
+  assessorId             String
+  designEffectiveness    String
+  operatingEffectiveness String
+  overallResult          String
+  findingsSummary        String
+  nextReviewDate         DateTime
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  control                Control @relation(fields: [controlId], references: [id])
+  assessor               User @relation(fields: [assessorId], references: [id])
+}
+
+model AuditEvent {
+  id         String @id
+  entityType String
+  entityId   String
+  action     String
+  actorId    String
+  summary    String
+  createdAt  DateTime @default(now())
+  actor      User @relation(fields: [actorId], references: [id])
+}
