@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge, DataTable, PageHeader, Td, Th } from "@/components/ui";
 import { createGapAction } from "@/lib/actions";
 import { getReferenceData, getThirdPartyService } from "@/lib/queries";
-import { badgeTone, concentrationRiskLabels, exitPlanStatusLabels, formatDate, gapStatusLabels, providerCriticalityLabels, readinessLabels, serviceCriticalityLabels, thirdPartyReviewResultLabels, thirdPartyRiskTierLabels } from "@/lib/format";
+import { badgeTone, concentrationRiskLabels, formatDate, gapStatusLabels, providerCriticalityLabels, readinessLabels, serviceCriticalityLabels, thirdPartyReviewResultLabels, thirdPartyRiskTierLabels } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export default async function ThirdPartyDetailPage({ params }: { params: Promise<{ id: string }> }) {

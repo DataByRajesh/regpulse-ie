@@ -23,7 +23,7 @@ export async function getReferenceData() {
 export async function getDashboardData() {
   const prisma = getPrisma();
   const db = prisma as any;
-  const [obligations, controls, evidenceRequests, assessments, gaps, remediationActions, incidents, services, providers, byDomain, byEffectiveness] = await Promise.all([
+  const [obligations, controls, evidenceRequests, assessments, gaps, remediationActions, incidents, services, byDomain, byEffectiveness] = await Promise.all([
     prisma.regulatoryObligation.findMany({ include: { controlMappings: true } }),
     prisma.control.findMany({ include: { assessments: true } }),
     prisma.evidenceRequest.findMany(),
@@ -32,7 +32,6 @@ export async function getDashboardData() {
     db.remediationAction.findMany(),
     db.iCTIncident.findMany(),
     db.thirdPartyService.findMany(),
-    db.thirdPartyProvider.findMany(),
     prisma.regulatoryDomain.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { obligations: true } } } }),
     prisma.control.groupBy({ by: ["effectiveness"], _count: { _all: true } }),
   ]);
