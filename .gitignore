@@ -40,10 +40,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local sqlite demo database
+# local databases
 /prisma/dev.db
 *.db-journal
 
 # committed environment template
 !.env.example
-
+!.env.local.example
+!.env.test.example
+!.env.production.example

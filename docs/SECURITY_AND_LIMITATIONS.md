@@ -25,3 +25,7 @@ Security-oriented decisions:
 ## Sprint 3 Limitations
 
 Sprint 3 remains a local SQLite portfolio demo. There is no authentication, legal advice, external incident submission, real supplier integration, external data, cloud storage, notifications, production risk engine or real PII. All providers, incidents and evidence references are synthetic. DORA-oriented logic is simplified internal interpretation only.
+
+## Phase 1 Environment Separation
+
+Local, Preview and Production must not share databases. Destructive reset is guarded to local RegPulse IE databases only and should be disabled in Vercel with REGPULSE_DISABLE_DESTRUCTIVE_RESET=true. No production credentials, real supplier data or PayGuard resources are committed or referenced.

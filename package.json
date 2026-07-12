@@ -12,8 +12,11 @@
                     "test:e2e":  "playwright test",
                     "db:generate":  "prisma generate",
                     "db:seed":  "tsx prisma/seed.ts",
-                    "db:reset":  "pnpm db:generate && node scripts/reset-demo.mjs && pnpm db:seed",
-                    "demo:reset":  "pnpm db:generate && node scripts/reset-demo.mjs && pnpm db:seed"
+                    "db:reset":  "node scripts/reset-demo.mjs",
+                    "demo:reset":  "node scripts/reset-demo.mjs",
+                    "db:local:start":  "docker compose up -d postgres postgres_test",
+                    "db:local:stop":  "docker compose stop postgres postgres_test",
+                    "db:migrate":  "prisma migrate dev"
                 },
     "dependencies":  {
                          "@prisma/client":  "^6.19.3",

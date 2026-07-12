@@ -18,3 +18,7 @@ pnpm build
 ## Sprint 3 Coverage
 
 Vitest covers gap transitions, remediation readiness, closure evidence, independent review, accepted risk, incident transitions and closure readiness, and third-party review, contract, exit-plan and internal risk indicators. Playwright adds Sprint 3 journeys for gap closure review, incident detail, third-party exit-plan risk and dashboard metrics.
+
+## Local/Cloud Phase 1 Testing Matrix
+
+Local Phase 1 requires Docker PostgreSQL startup, committed migrations, deterministic seed/reset, lint, typecheck, unit tests, E2E tests and build. E2E uses the isolated `regpulse_ie_test` database through `.env.test.example`. Cloud Phase 1 requires separate Preview/Production databases, migration verification, smoke tests, no-secret checks and public demo reset restrictions.

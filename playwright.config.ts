@@ -6,7 +6,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://127.0.0.1:3000", trace: "on-first-retry" },
   webServer: {
-    command: "pnpm demo:reset && pnpm dev --hostname 127.0.0.1",
+    command: "node scripts/with-env.mjs .env.test.example pnpm demo:reset && node scripts/with-env.mjs .env.test.example pnpm dev --hostname 127.0.0.1",
     url: "http://127.0.0.1:3000/dashboard",
     reuseExistingServer: false,
     timeout: 120000,
