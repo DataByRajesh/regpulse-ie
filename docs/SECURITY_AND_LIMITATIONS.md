@@ -21,3 +21,7 @@ Security-oriented decisions:
 - Workflow transitions are enforced in pure domain logic and service logic.
 - Audit events are append-only in normal workflows.
 - Stale forms use `updatedAt` optimistic-concurrency checks.
+
+## Sprint 3 Limitations
+
+Sprint 3 remains a local SQLite portfolio demo. There is no authentication, legal advice, external incident submission, real supplier integration, external data, cloud storage, notifications, production risk engine or real PII. All providers, incidents and evidence references are synthetic. DORA-oriented logic is simplified internal interpretation only.

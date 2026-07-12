@@ -54,3 +54,7 @@ pnpm build
 ## Limitations
 
 No authentication, no real file uploads, no cloud storage, no notifications, no gap/remediation workflow, synthetic data only, local SQLite only, and simplified DORA-oriented interpretation only.
+
+## Sprint 3
+
+Sprint 3 adds compliance gaps, remediation actions, closure evidence, independent review, accepted risk, ICT incidents, ICT third-party services, dashboard integration and deterministic seed scenarios. See docs/SPRINT_3_SCOPE.md and the workflow docs for details.

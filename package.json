@@ -12,8 +12,8 @@
                     "test:e2e":  "playwright test",
                     "db:generate":  "prisma generate",
                     "db:seed":  "tsx prisma/seed.ts",
-                    "db:reset":  "node scripts/reset-demo.mjs \u0026\u0026 pnpm db:seed",
-                    "demo:reset":  "node scripts/reset-demo.mjs \u0026\u0026 pnpm db:seed"
+                    "db:reset":  "pnpm db:generate && node scripts/reset-demo.mjs && pnpm db:seed",
+                    "demo:reset":  "pnpm db:generate && node scripts/reset-demo.mjs && pnpm db:seed"
                 },
     "dependencies":  {
                          "@prisma/client":  "^6.19.3",

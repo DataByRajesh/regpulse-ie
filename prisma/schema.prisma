@@ -1,4 +1,4 @@
-generator client {
+﻿generator client {
   provider = "prisma-client-js"
 }
 
@@ -249,3 +249,201 @@ model AuditEvent {
   actor      User @relation(fields: [actorId], references: [id])
 }
 
+
+model ComplianceGap {
+  id                        String @id
+  gapReference              String @unique
+  title                     String
+  description               String
+  sourceType                String
+  sourceAssessmentId        String?
+  sourceFindingId           String?
+  sourceEvidenceRequestId   String?
+  sourceIncidentId          String?
+  sourceThirdPartyServiceId String?
+  obligationId              String?
+  controlId                 String?
+  riskSeverity              String
+  businessImpact            String
+  status                    String
+  ownerId                   String
+  identifiedById            String
+  identifiedAt              DateTime
+  targetDate                DateTime
+  closureSubmittedById      String?
+  closureSubmittedAt        DateTime?
+  closureSummary            String?
+  acceptedRiskReason        String?
+  acceptedRiskById          String?
+  acceptedRiskAt            DateTime?
+  riskReviewDate            DateTime?
+  closedById                String?
+  closedAt                  DateTime?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model RemediationAction {
+  id                 String @id
+  actionReference    String @unique
+  gapId              String
+  title              String
+  description        String
+  ownerId            String
+  status             String
+  priority           String
+  targetDate         DateTime
+  startedAt          DateTime?
+  completedAt        DateTime?
+  completionSummary  String?
+  cancellationReason String?
+  mandatory          Boolean @default(true)
+  createdById        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model GapEvidenceLink {
+  id                   String @id
+  gapId                String
+  evidenceSubmissionId String
+  linkageRationale     String
+  createdAt            DateTime @default(now())
+  @@unique([gapId, evidenceSubmissionId])
+}
+
+model GapReview {
+  id            String @id
+  gapId         String
+  reviewerId    String
+  decision      String
+  reviewComment String
+  reviewedAt    DateTime
+  createdAt     DateTime @default(now())
+}
+
+model ICTIncident {
+  id                  String @id
+  incidentReference   String @unique
+  title               String
+  description         String
+  affectedService     String
+  businessFunction    String
+  severity            String
+  status              String
+  detectedAt          DateTime
+  triagedAt           DateTime?
+  containedAt         DateTime?
+  recoveredAt         DateTime?
+  closedAt            DateTime?
+  ownerId             String
+  reportedById        String
+  businessImpact      String
+  customerImpact      String
+  dataImpact          String
+  rootCauseCategory   String
+  rootCauseSummary    String
+  reportingAssessment String
+  reportingRationale  String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model IncidentControlLink {
+  id               String @id
+  incidentId       String
+  controlId        String
+  relationshipType String
+  createdAt        DateTime @default(now())
+  @@unique([incidentId, controlId])
+}
+
+model IncidentAction {
+  id                String @id
+  incidentId        String
+  actionReference   String @unique
+  title             String
+  description       String
+  ownerId           String
+  status            String
+  targetDate        DateTime
+  completedAt       DateTime?
+  completionSummary String?
+  mandatory         Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model IncidentEvidenceLink {
+  id                   String @id
+  incidentId           String
+  evidenceSubmissionId String
+  linkageRationale     String
+  createdAt            DateTime @default(now())
+  @@unique([incidentId, evidenceSubmissionId])
+}
+
+model ThirdPartyProvider {
+  id                  String @id
+  providerReference   String @unique
+  legalName           String
+  tradingName         String
+  country             String
+  criticality         String
+  riskTier            String
+  active              Boolean @default(true)
+  relationshipOwnerId String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model ThirdPartyService {
+  id                        String @id
+  serviceReference          String @unique
+  providerId                String
+  serviceName               String
+  serviceDescription        String
+  supportedBusinessFunction String
+  serviceCriticality        String
+  dataLocation              String
+  subcontractingUsed        Boolean
+  concentrationRiskLevel    String
+  exitPlanStatus            String
+  lastReviewDate            DateTime?
+  nextReviewDate            DateTime?
+  contractStartDate         DateTime
+  contractEndDate           DateTime?
+  ownerId                   String
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model ThirdPartyControlLink {
+  id               String @id
+  serviceId        String
+  controlId        String
+  mappingRationale String
+  createdAt        DateTime @default(now())
+  @@unique([serviceId, controlId])
+}
+
+model ThirdPartyEvidenceLink {
+  id                   String @id
+  serviceId            String
+  evidenceSubmissionId String
+  linkageRationale     String
+  createdAt            DateTime @default(now())
+  @@unique([serviceId, evidenceSubmissionId])
+}
+
+model ThirdPartyReview {
+  id              String @id
+  serviceId       String
+  reviewerId      String
+  reviewDate      DateTime
+  overallResult   String
+  findingsSummary String
+  nextReviewDate  DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

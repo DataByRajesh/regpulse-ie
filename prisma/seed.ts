@@ -6,6 +6,20 @@ const day = 24 * 60 * 60 * 1000;
 const dt = (offset: number) => new Date(now.getTime() + offset * day);
 
 async function main() {
+  const db = prisma as any;
+  await db.gapReview.deleteMany();
+  await db.gapEvidenceLink.deleteMany();
+  await db.remediationAction.deleteMany();
+  await db.complianceGap.deleteMany();
+  await db.incidentEvidenceLink.deleteMany();
+  await db.incidentAction.deleteMany();
+  await db.incidentControlLink.deleteMany();
+  await db.iCTIncident.deleteMany();
+  await db.thirdPartyReview.deleteMany();
+  await db.thirdPartyEvidenceLink.deleteMany();
+  await db.thirdPartyControlLink.deleteMany();
+  await db.thirdPartyService.deleteMany();
+  await db.thirdPartyProvider.deleteMany();
   await prisma.auditEvent.deleteMany();
   await prisma.assessmentFinding.deleteMany();
   await prisma.assessmentEvidenceLink.deleteMany();
@@ -119,10 +133,59 @@ async function main() {
   await prisma.assessmentEvidenceLink.create({ data: { id: "asslink-009", assessmentId: "ass-009", submissionId: "evsub-009-v1", linkageRationale: "Approved evidence supports current assessment.", createdAt: dt(-1) } });
   await prisma.assessmentFinding.create({ data: { id: "find-009", assessmentId: "ass-009", findingReference: "FIND-SEED-009", title: "High severity remediation tracking weakness", description: "Remediation evidence is incomplete for the ineffective control scenario.", severity: "HIGH", recommendation: "Define owner review and closure evidence expectations.", ownerId: "usr-005", targetDate: dt(30), status: "OPEN", createdAt: dt(-1), updatedAt: dt(-1) } });
 
+
+ const providers = [
+    ["tp-prov-001", "TPP-001", "North Quay Technology Services Ltd", "North Quay Tech", "Ireland", "NON_CRITICAL", "LOW", "usr-006"],
+    ["tp-prov-002", "TPP-002", "Riverbank Processing Ltd", "Riverbank Processing", "Ireland", "IMPORTANT", "MEDIUM", "usr-006"],
+    ["tp-prov-003", "TPP-003", "Harbour Cloud Operations Ltd", "Harbour Cloud", "Netherlands", "CRITICAL", "HIGH", "usr-006"],
+  ] as const;
+  for (const [id, providerReference, legalName, tradingName, country, criticality, riskTier, relationshipOwnerId] of providers) await db.thirdPartyProvider.create({ data: { id, providerReference, legalName, tradingName, country, criticality, riskTier, relationshipOwnerId, active: true, createdAt: now, updatedAt: now } });
+
+  const services = [
+    ["tp-svc-001", "TPS-001", "tp-prov-001", "Facilities portal", "Non-critical workplace support portal.", "Workplace operations", "NON_CRITICAL", "Ireland", false, "LOW", "NOT_REQUIRED", -40, 80, -400, 220, "usr-006"],
+    ["tp-svc-002", "TPS-002", "tp-prov-002", "Customer notification gateway", "Important customer message delivery service.", "Customer communications", "IMPORTANT", "Ireland", true, "MEDIUM", "APPROVED", -30, 25, -300, 160, "usr-006"],
+    ["tp-svc-003", "TPS-003", "tp-prov-003", "Core payments cloud", "Critical cloud runtime for synthetic payment processing.", "Payments operations", "CRITICAL", "EU", true, "HIGH", "TESTED", -20, 60, -500, 365, "usr-006"],
+    ["tp-svc-004", "TPS-004", "tp-prov-003", "Customer identity platform", "Critical identity service with missing exit-plan evidence.", "Digital identity", "CRITICAL", "EU", true, "CRITICAL", "NOT_STARTED", -180, -5, -420, 45, "usr-002"],
+    ["tp-svc-005", "TPS-005", "tp-prov-003", "Archive storage service", "Critical archive storage with outdated exit plan.", "Records retention", "CRITICAL", "EU", true, "HIGH", "OUTDATED", -300, -20, -600, -3, "usr-006"],
+  ] as const;
+  for (const [id, serviceReference, providerId, serviceName, serviceDescription, supportedBusinessFunction, serviceCriticality, dataLocation, subcontractingUsed, concentrationRiskLevel, exitPlanStatus, lastReviewOffset, nextReviewOffset, startOffset, endOffset, ownerId] of services) await db.thirdPartyService.create({ data: { id, serviceReference, providerId, serviceName, serviceDescription, supportedBusinessFunction, serviceCriticality, dataLocation, subcontractingUsed, concentrationRiskLevel, exitPlanStatus, lastReviewDate: dt(lastReviewOffset), nextReviewDate: dt(nextReviewOffset), contractStartDate: dt(startOffset), contractEndDate: dt(endOffset), ownerId, createdAt: now, updatedAt: now } });
+  await db.thirdPartyControlLink.create({ data: { id: "tpcl-001", serviceId: "tp-svc-003", controlId: "ctl-010", mappingRationale: "Critical service review mapped to provider oversight control.", createdAt: now } });
+  await db.thirdPartyControlLink.create({ data: { id: "tpcl-002", serviceId: "tp-svc-004", controlId: "ctl-011", mappingRationale: "Missing exit plan affects exit-plan review control.", createdAt: now } });
+  await db.thirdPartyEvidenceLink.create({ data: { id: "tpel-001", serviceId: "tp-svc-003", evidenceSubmissionId: "evsub-010-v1", linkageRationale: "Contract evidence retained for critical provider review.", createdAt: now } });
+  await db.thirdPartyReview.create({ data: { id: "tprev-001", serviceId: "tp-svc-003", reviewerId: "usr-005", reviewDate: dt(-20), overallResult: "SATISFACTORY", findingsSummary: "Synthetic critical service review completed with tested exit plan.", nextReviewDate: dt(60), createdAt: now, updatedAt: now } });
+  await db.thirdPartyReview.create({ data: { id: "tprev-002", serviceId: "tp-svc-004", reviewerId: "usr-005", reviewDate: dt(-180), overallResult: "UNSATISFACTORY", findingsSummary: "Exit plan not started and concentration risk remains critical.", nextReviewDate: dt(-5), createdAt: now, updatedAt: now } });
+
+  const incidents = [
+    ["inc-001", "INC-001", "Detected authentication latency", "Synthetic detected incident awaiting triage.", "Customer identity platform", "Digital identity", "MEDIUM", "DETECTED", -1, null, null, null, null, "UNKNOWN", "", "NOT_ASSESSED", ""],
+    ["inc-002", "INC-002", "Payment queue degradation", "Synthetic incident under investigation.", "Core payments cloud", "Payments operations", "HIGH", "INVESTIGATING", -3, -2, null, null, null, "CONFIGURATION_ERROR", "Queue threshold configuration requires review.", "POTENTIALLY_REPORTABLE", "Customer impact is still being assessed internally."],
+    ["inc-003", "INC-003", "Archive restore delay", "Synthetic contained incident.", "Archive storage service", "Records retention", "LOW", "CONTAINED", -6, -5, -3, null, null, "INFRASTRUCTURE_FAILURE", "Storage restore capacity was constrained.", "NOT_REPORTABLE", "No customer-facing impact identified."],
+    ["inc-004", "INC-004", "Notification gateway outage", "Synthetic recovered incident awaiting closure.", "Customer notification gateway", "Customer communications", "HIGH", "RECOVERED", -8, -7, -6, -4, null, "THIRD_PARTY_FAILURE", "Provider routing failure caused delayed messages.", "POTENTIALLY_REPORTABLE", "Internal assessment retained for management review."],
+    ["inc-005", "INC-005", "Scenario test communications failure", "Closed synthetic lessons-learned incident.", "Business continuity exercise", "Resilience testing", "MEDIUM", "CLOSED", -20, -19, -18, -16, -14, "PROCESS_FAILURE", "Runbook contact list was stale.", "NOT_REPORTABLE", "Internal incident only; no external submission made."],
+  ] as const;
+  for (const [id, incidentReference, title, description, affectedService, businessFunction, severity, status, detectedOffset, triagedOffset, containedOffset, recoveredOffset, closedOffset, rootCauseCategory, rootCauseSummary, reportingAssessment, reportingRationale] of incidents) await db.iCTIncident.create({ data: { id, incidentReference, title, description, affectedService, businessFunction, severity, status, detectedAt: dt(detectedOffset), triagedAt: triagedOffset === null ? null : dt(triagedOffset), containedAt: containedOffset === null ? null : dt(containedOffset), recoveredAt: recoveredOffset === null ? null : dt(recoveredOffset), closedAt: closedOffset === null ? null : dt(closedOffset), ownerId: "usr-001", reportedById: "usr-004", businessImpact: "Synthetic business impact assessment for demo workflow.", customerImpact: severity === "HIGH" ? "Potential delayed customer-facing processing." : "No material customer impact recorded.", dataImpact: "No real data involved; synthetic metadata only.", rootCauseCategory, rootCauseSummary, reportingAssessment, reportingRationale, createdAt: now, updatedAt: now } });
+  await db.incidentControlLink.create({ data: { id: "ictrl-001", incidentId: "inc-002", controlId: "ctl-004", relationshipType: "CONTROL_FAILED", createdAt: now } });
+  await db.incidentAction.create({ data: { id: "iact-001", incidentId: "inc-004", actionReference: "IACT-001", title: "Confirm provider recovery evidence", description: "Collect recovery confirmation and internal reporting assessment rationale.", ownerId: "usr-001", status: "COMPLETED", targetDate: dt(-3), completedAt: dt(-3), completionSummary: "Provider recovery evidence recorded.", mandatory: true, createdAt: now, updatedAt: now } });
+  await db.incidentEvidenceLink.create({ data: { id: "iel-001", incidentId: "inc-004", evidenceSubmissionId: "evsub-009-v1", linkageRationale: "Approved evidence supports closure readiness.", createdAt: now } });
+
+  const gaps = [
+    ["gap-001", "GAP-001", "Medium evidence review gap", "Rejected evidence requires owner remediation.", "EVIDENCE_REVIEW", null, null, "evreq-007", null, null, "obl-007", "ctl-007", "MEDIUM", "Delayed resilience test evidence.", "OPEN", "usr-002", "usr-004", -5, 25, null, null, null, null, null, null],
+    ["gap-002", "GAP-002", "High access recertification gap", "Assessment showed partial effectiveness.", "CONTROL_ASSESSMENT", "ass-002", null, null, null, null, "obl-002", "ctl-002", "HIGH", "Privileged access review may miss stale access.", "PLANNED", "usr-003", "usr-005", -10, 20, null, null, null, null, null, null],
+    ["gap-003", "GAP-003", "Remediation tracker weakness", "Finding requires tracked remediation and closure evidence.", "ASSESSMENT_FINDING", "ass-009", "find-009", null, null, null, "obl-009", "ctl-009", "HIGH", "Control remediation may not be evidenced consistently.", "IN_PROGRESS", "usr-005", "usr-005", -8, 18, null, null, null, null, null, null],
+    ["gap-004", "GAP-004", "Awaiting approved closure evidence", "Remediation complete but evidence link pending.", "CONTROL_ASSESSMENT", "ass-003", null, null, null, null, "obl-003", "ctl-003", "MEDIUM", "Backup restoration evidence not yet attached.", "AWAITING_EVIDENCE", "usr-003", "usr-005", -15, 10, null, null, null, null, null, null],
+    ["gap-005", "GAP-005", "Ready for independent closure", "Closure evidence submitted for review.", "CONTROL_ASSESSMENT", "ass-021", null, null, null, null, "obl-008", "ctl-008", "HIGH", "Assessment exceptions require independent approval.", "READY_FOR_REVIEW", "usr-001", "usr-005", -12, 15, "usr-001", -1, "Actions completed and evidence linked for independent closure.", null, null, null],
+    ["gap-006", "GAP-006", "Closed scenario-test remediation", "Synthetic closed gap with approved review.", "CONTROL_ASSESSMENT", "ass-004", null, null, null, null, "obl-004", "ctl-004", "LOW", "Incident classification improvement completed.", "CLOSED", "usr-001", "usr-005", -30, -5, "usr-001", -8, "Closure approved after evidence review.", "usr-005", -7, null],
+    ["gap-007", "GAP-007", "Accepted residual reporting risk", "Management accepted residual risk with review date.", "MANUAL", null, null, null, null, null, "obl-006", "ctl-006", "MEDIUM", "Incident evidence retention remains manual during tooling rollout.", "ACCEPTED_RISK", "usr-004", "usr-001", -20, 40, null, null, null, null, null, 45],
+    ["gap-008", "GAP-008", "Overdue critical exit-plan gap", "Critical third-party service has no tested exit plan.", "THIRD_PARTY_REVIEW", null, null, null, null, "tp-svc-004", "obl-011", "ctl-011", "CRITICAL", "Exit from critical identity provider is not demonstrably ready.", "IN_PROGRESS", "usr-006", "usr-005", -40, -2, null, null, null, null, null, null],
+    ["gap-009", "GAP-009", "Incident root-cause remediation", "Payment incident indicates systemic configuration weakness.", "ICT_INCIDENT", null, null, null, "inc-002", null, "obl-004", "ctl-004", "CRITICAL", "Incident recurrence may affect critical operations.", "OPEN", "usr-001", "usr-004", -3, 12, null, null, null, null, null, null],
+  ] as const;
+  for (const [id, gapReference, title, description, sourceType, sourceAssessmentId, sourceFindingId, sourceEvidenceRequestId, sourceIncidentId, sourceThirdPartyServiceId, obligationId, controlId, riskSeverity, businessImpact, status, ownerId, identifiedById, identifiedOffset, targetOffset, closureSubmittedById, closureSubmittedOffset, closureSummary, closedById, closedOffset, riskReviewOffset] of gaps) await db.complianceGap.create({ data: { id, gapReference, title, description, sourceType, sourceAssessmentId, sourceFindingId, sourceEvidenceRequestId, sourceIncidentId, sourceThirdPartyServiceId, obligationId, controlId, riskSeverity, businessImpact, status, ownerId, identifiedById, identifiedAt: dt(identifiedOffset), targetDate: dt(targetOffset), closureSubmittedById, closureSubmittedAt: closureSubmittedOffset === null ? null : dt(closureSubmittedOffset), closureSummary, acceptedRiskReason: status === "ACCEPTED_RISK" ? "Accepted for demo with scheduled management review." : null, acceptedRiskById: status === "ACCEPTED_RISK" ? "usr-005" : null, acceptedRiskAt: status === "ACCEPTED_RISK" ? dt(-10) : null, riskReviewDate: riskReviewOffset === null ? null : dt(riskReviewOffset), closedById, closedAt: closedOffset === null ? null : dt(closedOffset), createdAt: now, updatedAt: now } });
+  const actions = [["ra-001", "ACT-001", "gap-002", "Document remediation plan", "IN_PROGRESS", "HIGH", 20, null, null], ["ra-002", "ACT-002", "gap-003", "Define remediation evidence standard", "BLOCKED", "HIGH", 10, null, null], ["ra-003", "ACT-003", "gap-005", "Complete assessment remediation", "COMPLETED", "HIGH", -2, -2, "Evidence and management response completed."], ["ra-004", "ACT-004", "gap-008", "Draft critical service exit plan", "IN_PROGRESS", "CRITICAL", -2, null, null]] as const;
+  for (const [id, actionReference, gapId, title, status, priority, targetOffset, completedOffset, completionSummary] of actions) await db.remediationAction.create({ data: { id, actionReference, gapId, title, description: `${title} for deterministic Sprint 3 scenario.`, ownerId: "usr-006", status, priority, targetDate: dt(targetOffset), startedAt: status !== "NOT_STARTED" ? dt(-8) : null, completedAt: completedOffset === null ? null : dt(completedOffset), completionSummary, cancellationReason: null, mandatory: true, createdById: "usr-001", createdAt: now, updatedAt: now } });
+  await db.gapEvidenceLink.create({ data: { id: "gel-001", gapId: "gap-005", evidenceSubmissionId: "evsub-009-v1", linkageRationale: "Approved evidence supports closure review.", createdAt: now } });
+  await db.gapReview.create({ data: { id: "grev-001", gapId: "gap-006", reviewerId: "usr-005", decision: "APPROVE_CLOSURE", reviewComment: "Closure evidence sufficient for demo.", reviewedAt: dt(-7), createdAt: dt(-7) } });
   for (let i = 1; i <= 32; i++) {
     await prisma.auditEvent.create({ data: { id: `aud-${String(i).padStart(3,"0")}`, entityType: i % 2 === 0 ? "Control" : "RegulatoryObligation", entityId: i % 2 === 0 ? `ctl-${String(i).padStart(3,"0")}` : `obl-${String(i).padStart(3,"0")}`, action: i % 3 === 0 ? "Reviewed" : "Seeded", actorId: users[(i - 1) % users.length][0], summary: "Deterministic Sprint 1 audit preview event for demonstration data.", createdAt: dt(-i) } });
   }
 }
 
 main().finally(async () => prisma.$disconnect());
-
