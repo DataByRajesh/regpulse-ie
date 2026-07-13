@@ -54,3 +54,11 @@ pnpm build
 ## Limitations
 
 No authentication, no real file uploads, no cloud storage, no notifications, no gap/remediation workflow, synthetic data only, local SQLite only, and simplified DORA-oriented interpretation only.
+
+## Sprint 3
+
+Sprint 3 adds compliance gaps, remediation actions, closure evidence, independent review, accepted risk, ICT incidents, ICT third-party services, dashboard integration and deterministic seed scenarios. See docs/SPRINT_3_SCOPE.md and the workflow docs for details.
+
+## Local PostgreSQL Phase 1
+
+Phase 1 migrates the local runtime from SQLite to PostgreSQL using Docker Compose. Use pnpm db:local:start, pnpm db:migrate, pnpm demo:reset, and pnpm dev. See docs/LOCAL_POSTGRES.md and docs/CLOUD_PHASE_1_DEPLOYMENT.md.

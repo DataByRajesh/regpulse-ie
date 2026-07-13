@@ -1,39 +1,31 @@
-import { existsSync, unlinkSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const dbPath = resolve(root, "prisma", "dev.db");
-if (existsSync(dbPath)) unlinkSync(dbPath);
-const db = new DatabaseSync(dbPath);
-db.exec(`
-PRAGMA foreign_keys=ON;
-CREATE TABLE "User" ("id" TEXT NOT NULL PRIMARY KEY,"name" TEXT NOT NULL,"email" TEXT NOT NULL,"roleTitle" TEXT NOT NULL,"department" TEXT NOT NULL,"active" BOOLEAN NOT NULL DEFAULT true,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL);
-CREATE TABLE "RegulatoryFramework" ("id" TEXT NOT NULL PRIMARY KEY,"code" TEXT NOT NULL,"name" TEXT NOT NULL,"jurisdiction" TEXT NOT NULL,"versionLabel" TEXT NOT NULL,"effectiveDate" DATETIME NOT NULL,"sourceReference" TEXT NOT NULL,"description" TEXT NOT NULL,"active" BOOLEAN NOT NULL DEFAULT true,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL);
-CREATE TABLE "RegulatoryDomain" ("id" TEXT NOT NULL PRIMARY KEY,"code" TEXT NOT NULL,"name" TEXT NOT NULL,"description" TEXT NOT NULL,"sortOrder" INTEGER NOT NULL,"frameworkId" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "RegulatoryDomain_frameworkId_fkey" FOREIGN KEY ("frameworkId") REFERENCES "RegulatoryFramework" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "RegulatoryObligation" ("id" TEXT NOT NULL PRIMARY KEY,"reference" TEXT NOT NULL,"title" TEXT NOT NULL,"requirementSummary" TEXT NOT NULL,"businessInterpretation" TEXT NOT NULL,"applicabilityNotes" TEXT NOT NULL,"status" TEXT NOT NULL,"priority" TEXT NOT NULL,"frameworkId" TEXT NOT NULL,"domainId" TEXT NOT NULL,"ownerId" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "RegulatoryObligation_frameworkId_fkey" FOREIGN KEY ("frameworkId") REFERENCES "RegulatoryFramework" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "RegulatoryObligation_domainId_fkey" FOREIGN KEY ("domainId") REFERENCES "RegulatoryDomain" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "RegulatoryObligation_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "Control" ("id" TEXT NOT NULL PRIMARY KEY,"controlReference" TEXT NOT NULL,"title" TEXT NOT NULL,"objective" TEXT NOT NULL,"description" TEXT NOT NULL,"controlType" TEXT NOT NULL,"operationType" TEXT NOT NULL,"frequency" TEXT NOT NULL,"status" TEXT NOT NULL,"effectiveness" TEXT NOT NULL,"ownerId" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "Control_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "ObligationControlMapping" ("id" TEXT NOT NULL PRIMARY KEY,"obligationId" TEXT NOT NULL,"controlId" TEXT NOT NULL,"mappingRationale" TEXT NOT NULL,"coverageLevel" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "ObligationControlMapping_obligationId_fkey" FOREIGN KEY ("obligationId") REFERENCES "RegulatoryObligation" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "ObligationControlMapping_controlId_fkey" FOREIGN KEY ("controlId") REFERENCES "Control" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "EvidenceRequirement" ("id" TEXT NOT NULL PRIMARY KEY,"reference" TEXT NOT NULL,"title" TEXT NOT NULL,"description" TEXT NOT NULL,"evidenceType" TEXT NOT NULL,"frequency" TEXT NOT NULL,"mandatory" BOOLEAN NOT NULL,"controlId" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "EvidenceRequirement_controlId_fkey" FOREIGN KEY ("controlId") REFERENCES "Control" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "EvidenceRequest" ("id" TEXT NOT NULL PRIMARY KEY,"requestReference" TEXT NOT NULL,"requirementId" TEXT NOT NULL,"controlId" TEXT NOT NULL,"ownerId" TEXT NOT NULL,"requestedById" TEXT NOT NULL,"status" TEXT NOT NULL,"requestDescription" TEXT NOT NULL,"dueDate" DATETIME NOT NULL,"validityEndDate" DATETIME,"requestedAt" DATETIME,"submittedAt" DATETIME,"reviewedAt" DATETIME,"approvedAt" DATETIME,"rejectedAt" DATETIME,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "EvidenceRequest_requirementId_fkey" FOREIGN KEY ("requirementId") REFERENCES "EvidenceRequirement" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "EvidenceRequest_controlId_fkey" FOREIGN KEY ("controlId") REFERENCES "Control" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "EvidenceRequest_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "EvidenceRequest_requestedById_fkey" FOREIGN KEY ("requestedById") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "EvidenceSubmission" ("id" TEXT NOT NULL PRIMARY KEY,"requestId" TEXT NOT NULL,"submissionVersion" INTEGER NOT NULL,"title" TEXT NOT NULL,"description" TEXT NOT NULL,"sourceReference" TEXT NOT NULL,"evidenceDate" DATETIME NOT NULL,"submittedById" TEXT NOT NULL,"submittedAt" DATETIME NOT NULL,"supersedesSubmissionId" TEXT,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "EvidenceSubmission_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "EvidenceRequest" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "EvidenceSubmission_submittedById_fkey" FOREIGN KEY ("submittedById") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "EvidenceReview" ("id" TEXT NOT NULL PRIMARY KEY,"submissionId" TEXT NOT NULL,"reviewerId" TEXT NOT NULL,"decision" TEXT NOT NULL,"reviewComment" TEXT NOT NULL,"reviewedAt" DATETIME NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "EvidenceReview_submissionId_fkey" FOREIGN KEY ("submissionId") REFERENCES "EvidenceSubmission" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "EvidenceReview_reviewerId_fkey" FOREIGN KEY ("reviewerId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "ControlAssessment" ("id" TEXT NOT NULL PRIMARY KEY,"controlId" TEXT NOT NULL,"assessmentReference" TEXT NOT NULL,"assessmentDate" DATETIME NOT NULL,"assessmentPeriodStart" DATETIME NOT NULL,"assessmentPeriodEnd" DATETIME NOT NULL,"assessorId" TEXT NOT NULL,"status" TEXT NOT NULL,"startedById" TEXT,"submittedById" TEXT,"approvedById" TEXT,"startedAt" DATETIME,"submittedAt" DATETIME,"approvedAt" DATETIME,"rejectedAt" DATETIME,"designEffectiveness" TEXT NOT NULL,"operatingEffectiveness" TEXT NOT NULL,"overallResult" TEXT NOT NULL,"findingsSummary" TEXT NOT NULL,"managementResponse" TEXT NOT NULL,"nextReviewDate" DATETIME NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "ControlAssessment_controlId_fkey" FOREIGN KEY ("controlId") REFERENCES "Control" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "ControlAssessment_assessorId_fkey" FOREIGN KEY ("assessorId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "AssessmentEvidenceLink" ("id" TEXT NOT NULL PRIMARY KEY,"assessmentId" TEXT NOT NULL,"submissionId" TEXT NOT NULL,"linkageRationale" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "AssessmentEvidenceLink_assessmentId_fkey" FOREIGN KEY ("assessmentId") REFERENCES "ControlAssessment" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "AssessmentEvidenceLink_submissionId_fkey" FOREIGN KEY ("submissionId") REFERENCES "EvidenceSubmission" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "AssessmentFinding" ("id" TEXT NOT NULL PRIMARY KEY,"assessmentId" TEXT NOT NULL,"findingReference" TEXT NOT NULL,"title" TEXT NOT NULL,"description" TEXT NOT NULL,"severity" TEXT NOT NULL,"recommendation" TEXT NOT NULL,"ownerId" TEXT NOT NULL,"targetDate" DATETIME NOT NULL,"status" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "AssessmentFinding_assessmentId_fkey" FOREIGN KEY ("assessmentId") REFERENCES "ControlAssessment" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,CONSTRAINT "AssessmentFinding_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE TABLE "AuditEvent" ("id" TEXT NOT NULL PRIMARY KEY,"entityType" TEXT NOT NULL,"entityId" TEXT NOT NULL,"action" TEXT NOT NULL,"actorId" TEXT NOT NULL,"summary" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "AuditEvent_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "User" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
-CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
-CREATE UNIQUE INDEX "RegulatoryFramework_code_key" ON "RegulatoryFramework"("code");
-CREATE UNIQUE INDEX "RegulatoryDomain_code_key" ON "RegulatoryDomain"("code");
-CREATE UNIQUE INDEX "RegulatoryObligation_reference_key" ON "RegulatoryObligation"("reference");
-CREATE UNIQUE INDEX "Control_controlReference_key" ON "Control"("controlReference");
-CREATE UNIQUE INDEX "ObligationControlMapping_obligationId_controlId_key" ON "ObligationControlMapping"("obligationId", "controlId");
-CREATE UNIQUE INDEX "EvidenceRequirement_reference_key" ON "EvidenceRequirement"("reference");
-CREATE UNIQUE INDEX "EvidenceRequest_requestReference_key" ON "EvidenceRequest"("requestReference");
-CREATE UNIQUE INDEX "ControlAssessment_assessmentReference_key" ON "ControlAssessment"("assessmentReference");
-CREATE UNIQUE INDEX "AssessmentEvidenceLink_assessmentId_submissionId_key" ON "AssessmentEvidenceLink"("assessmentId", "submissionId");
-CREATE UNIQUE INDEX "AssessmentFinding_findingReference_key" ON "AssessmentFinding"("findingReference");
-`);
-db.close();
-console.log(`Reset SQLite demo database at ${dbPath}`);
+function loadLocalEnv() {
+  for (const file of [".env", ".env.local"]) {
+    try {
+      for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+        const index = trimmed.indexOf("=");
+        const key = trimmed.slice(0, index).trim();
+        const raw = trimmed.slice(index + 1).trim();
+        process.env[key] ??= raw.replace(/^"|"$/g, "");
+      }
+    } catch {}
+  }
+}
+
+loadLocalEnv();
+const url = process.env.DATABASE_URL ?? "";
+const allowedLocal = /@(localhost|127\.0\.0\.1):543(29|30)\/(regpulse_ie_local|regpulse_ie_test)\?/.test(url);
+if (!allowedLocal || process.env.REGPULSE_DISABLE_DESTRUCTIVE_RESET === "true") {
+  console.error("Refusing destructive reset outside the local RegPulse IE PostgreSQL databases.");
+  process.exit(1);
+}
+
+const env = { ...process.env, NODE_OPTIONS: [process.env.NODE_OPTIONS, "--use-system-ca"].filter(Boolean).join(" ") };
+for (const args of [["exec", "prisma", "migrate", "reset", "--force", "--skip-seed"], ["db:seed"]]) {
+  const result = spawnSync("pnpm", args, { stdio: "inherit", shell: true, env });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}

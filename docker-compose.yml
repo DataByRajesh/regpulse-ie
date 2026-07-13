@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: regpulse-ie-postgres
+    environment:
+      POSTGRES_DB: regpulse_ie_local
+      POSTGRES_USER: regpulse
+      POSTGRES_PASSWORD: regpulse_local_password
+    ports:
+      - "54329:5432"
+    volumes:
+      - regpulse_ie_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U regpulse -d regpulse_ie_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  postgres_test:
+    image: postgres:16-alpine
+    container_name: regpulse-ie-postgres-test
+    environment:
+      POSTGRES_DB: regpulse_ie_test
+      POSTGRES_USER: regpulse_test
+      POSTGRES_PASSWORD: regpulse_test_password
+    ports:
+      - "54330:5432"
+    volumes:
+      - regpulse_ie_postgres_test:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U regpulse_test -d regpulse_ie_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    profiles: ["app"]
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0"
+    environment:
+      DATABASE_URL: postgresql://regpulse:regpulse_local_password@postgres:5432/regpulse_ie_local?schema=public
+      REGPULSE_DISPLAY_TIMEZONE: Europe/Dublin
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  regpulse_ie_postgres:
+  regpulse_ie_postgres_test:
