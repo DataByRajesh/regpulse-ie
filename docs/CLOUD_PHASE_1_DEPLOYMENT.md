@@ -8,7 +8,7 @@ Cloud Phase 1 uses a dedicated Vercel project named `regpulse-ie` with isolated 
 - Vercel project: `regpulse-ie` (`prj_9SXT4HuiGvpwwFrxNnGGVApFU5CX`)
 - Preview database: `regpulse-ie-preview-postgres` (`store_1aDZiwAU5s2Y1tBb`), connected to Preview only
 - Production database: `regpulse-ie-production-postgres` (`store_yWnOjkB0S7OWYRDy`), connected to Production only
-- Preview deployment: `https://regpulse-aioy9b34e-rajs-projects-6830d68b.vercel.app`
+- Preview deployment: `https://regpulse-qidw833yr-rajs-projects-6830d68b.vercel.app`
 - Production deployment: `https://regpulse-ie.vercel.app`
 
 ## Required Separation
