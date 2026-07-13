@@ -38,3 +38,8 @@ Fresh-clone local gate completed outside OneDrive on `C:\Users\rajan\github\regp
 - `pnpm build`
 
 Cloud Phase 1 requires separate Preview/Production databases, migration verification, synthetic seed checks, deployment smoke tests, no-secret deployment upload controls and public demo reset restrictions. On 2026-07-13, Preview and Production migrations applied `0001_init`, seed counts were verified, cloud reset attempts were refused, production smoke tests passed, and Vercel deployment inspections reported both targets `Ready`.
+## Phase 2 Coverage
+
+Vitest covers role mapping, RBAC permission checks and mutation rate limiting. Playwright signs in through the Phase 2 identity page before each journey and switches to an Independent Reviewer for evidence and assessment approvals where review independence is required.
+
+Local Phase 2 verification includes Prisma migration `0002_phase2_hardening`, deterministic seed/reset, lint, typecheck, Vitest, Playwright and production build. Cloud Phase 2 must additionally verify managed storage, scoped session secrets, Preview/Production migration deployment, authenticated smoke tests and reset restrictions.

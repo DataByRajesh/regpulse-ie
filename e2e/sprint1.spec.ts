@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test.beforeEach(async ({ page }) => { await signIn(page); });
 
 test("dashboard opens and Sprint 2 metrics render", async ({ page }) => {
   await page.goto("/dashboard");
@@ -19,6 +22,8 @@ test("evidence reject, resubmit and approve journey", async ({ page }) => {
   await page.getByLabel("Source reference").fill("TICKET-RESUBMIT-001");
   await page.getByRole("button", { name: "Submit evidence metadata" }).click();
   await expect(page.getByText("Submitted").first()).toBeVisible();
+  await signIn(page, "Sadhbh Kelly");
+  await page.goto("/evidence/evreq-005");
   await page.getByRole("button", { name: /Start review/ }).click();
   await page.getByRole("button", { name: "Approve evidence" }).click();
   await expect(page.getByText("Approved").first()).toBeVisible();
@@ -40,6 +45,8 @@ test("assessment submit and approve journey", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "ASS-DRAFT-020" })).toBeVisible();
   await page.getByRole("button", { name: "Submit assessment" }).click();
   await expect(page.getByText("Awaiting approval").first()).toBeVisible();
+  await signIn(page, "Sadhbh Kelly");
+  await page.goto("/assessments/ass-020");
   await page.getByRole("button", { name: /Approve assessment/ }).click();
   await expect(page.getByText("Approved").first()).toBeVisible();
   await expect(page.getByText("Audit timeline")).toBeVisible();
