@@ -4,4 +4,4 @@ Controls represent internal operational controls with owner, type, operation mod
 
 Control details include objective, design description, linked obligations, evidence requirements, latest assessment, next review and audit preview.
 
-Sprint 1 is read-only; attestation, evidence upload, exception handling and remediation are deferred.
+The final build supports evidence requests, evidence submission and review, assessment execution, independent assessment approval, compliance gaps, remediation actions, ICT incident links, third-party service links and Sprint 4 reporting over control evidence coverage.

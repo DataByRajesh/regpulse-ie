@@ -82,3 +82,21 @@ describe("Phase 2 auth and rate limiting", () => {
     expect(() => enforceMutationRateLimit(user, "unit-test", 2, 60_000)).toThrow(/Too many/);
   });
 });
+import { csvEscape, normaliseReportId, REPORT_DEFINITIONS, toCsv, toMarkdownTable } from "@/lib/reports";
+
+describe("Sprint 4 report packaging", () => {
+  it("normalises known report identifiers and rejects unknown ones", () => {
+    expect(normaliseReportId("open-gaps")).toBe("open-gaps");
+    expect(normaliseReportId("sprint-5")).toBeNull();
+    expect(REPORT_DEFINITIONS.map((definition) => definition.id)).toContain("audit-history");
+  });
+
+  it("escapes CSV and Markdown report output deterministically", () => {
+    const columns = [{ key: "name", label: "Name" }, { key: "summary", label: "Summary" }];
+    const rows = [{ name: "Gap, One", summary: "Needs \"evidence\"" }];
+
+    expect(csvEscape("Gap, One")).toBe('"Gap, One"');
+    expect(toCsv(columns, rows)).toContain('"Gap, One","Needs ""evidence"""');
+    expect(toMarkdownTable(columns, rows)).toContain("| Gap, One | Needs \"evidence\" |");
+  });
+});

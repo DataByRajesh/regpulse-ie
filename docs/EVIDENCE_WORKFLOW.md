@@ -1,6 +1,6 @@
 # Evidence Workflow
 
-Evidence is metadata-only in Sprint 2. The system stores safe references such as document IDs, ticket IDs, report IDs and controlled internal references. No binary file storage is implemented.
+Evidence requests track ownership, due dates, review status and immutable submission versions. Evidence submissions can include safe references and, in Phase 2 environments, file metadata backed by the configured storage adapter.
 
 Lifecycle:
 
@@ -21,6 +21,12 @@ Review rules:
 - Reviewer must differ from submitter.
 - Rejection comment is mandatory.
 - Approval applies to the reviewed version only.
+
+File storage:
+
+- Local and test use the filesystem adapter.
+- Preview and Production use private Vercel Blob when `REGPULSE_STORAGE_ADAPTER=vercel-blob` and `BLOB_READ_WRITE_TOKEN` are configured.
+- Evidence file records preserve filename, content type, size, checksum and storage key metadata.
 
 Health states:
 

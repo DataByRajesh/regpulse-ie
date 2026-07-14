@@ -1,0 +1,55 @@
+name: RegPulse IE quality gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: regpulse_test
+          POSTGRES_PASSWORD: regpulse_test_password
+          POSTGRES_DB: regpulse_ie_test
+        ports:
+          - 54330:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://regpulse_test:regpulse_test_password@localhost:54330/regpulse_ie_test?schema=public
+      REGPULSE_SESSION_SECRET: ci-session-secret
+      REGPULSE_STORAGE_ADAPTER: filesystem
+      REGPULSE_EVIDENCE_STORAGE_PATH: .regpulse-evidence
+      REGPULSE_DISABLE_DESTRUCTIVE_RESET: "false"
+      REGPULSE_DISPLAY_TIMEZONE: Europe/Dublin
+      BLOB_READ_WRITE_TOKEN: ""
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm exec prisma migrate deploy
+      - run: pnpm demo:reset
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - run: pnpm build
+
