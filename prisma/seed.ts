@@ -23,6 +23,7 @@ async function main() {
   await prisma.auditEvent.deleteMany();
   await prisma.assessmentFinding.deleteMany();
   await prisma.assessmentEvidenceLink.deleteMany();
+  await (prisma as any).evidenceFile.deleteMany();
   await prisma.evidenceReview.deleteMany();
   await prisma.evidenceSubmission.deleteMany();
   await prisma.evidenceRequest.deleteMany();
@@ -42,6 +43,7 @@ async function main() {
     ["usr-004", "Liam O'Sullivan", "liam.osullivan@example.test", "Compliance Operations Analyst", "Compliance Operations"],
     ["usr-005", "Sadhbh Kelly", "sadhbh.kelly@example.test", "Internal Reviewer", "Internal Audit"],
     ["usr-006", "Eoin Doyle", "eoin.doyle@example.test", "Control Owner", "Vendor Management"],
+    ["usr-007", "Roisin Admin", "admin@example.test", "Administrator", "Platform Administration"],
   ];
   for (const [id, name, email, roleTitle, department] of users) {
     await prisma.user.create({ data: { id, name, email, roleTitle, department, active: true, createdAt: now, updatedAt: now } });

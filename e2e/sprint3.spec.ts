@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test.beforeEach(async ({ page }) => { await signIn(page); });
 
 test("Sprint 3 gap closure review journey renders", async ({ page }) => {
   await page.goto("/gaps");

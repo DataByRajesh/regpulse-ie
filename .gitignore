@@ -49,3 +49,5 @@ next-env.d.ts
 !.env.local.example
 !.env.test.example
 !.env.production.example
+
+.regpulse-evidence

@@ -59,3 +59,26 @@ describe("third-party risk rules", () => {
   it("calculates exit-plan health and internal risk", () => { expect(exitPlanHealth("CRITICAL", "NOT_STARTED")).toBe("ACTION_REQUIRED"); expect(exitPlanHealth("CRITICAL", "TESTED")).toBe("READY_FOR_REVIEW"); expect(internalRiskIndicator({ serviceCriticality: "CRITICAL", riskTier: "HIGH", concentrationRiskLevel: "CRITICAL", exitPlanStatus: "TESTED", nextReviewDate: new Date("2026-03-01") })).toBe("ACTION_REQUIRED"); });
   it("checks evidence sufficiency and review readiness", () => { expect(criticalServiceEvidenceSufficient("CRITICAL", 1)).toBe(true); expect(criticalServiceEvidenceSufficient("CRITICAL", 0)).toBe(false); expect(thirdPartyReviewReady({ reviewerId: "usr-1", overallResult: "SATISFACTORY", findingsSummary: "Reviewed", nextReviewDate: new Date("2026-04-01") })).toBe(true); });
 });
+
+import { can, roleForUser } from "@/lib/auth";
+import { enforceMutationRateLimit } from "@/lib/rate-limit";
+
+describe("Phase 2 auth and rate limiting", () => {
+  it("maps seeded role titles to server-side roles", () => {
+    expect(roleForUser({ roleTitle: "Technology Risk Manager" })).toBe("TECHNOLOGY_RISK_MANAGER");
+    expect(roleForUser({ roleTitle: "Administrator", email: "admin@example.test" })).toBe("ADMINISTRATOR");
+  });
+
+  it("enforces RBAC permissions by role", () => {
+    expect(can("EVIDENCE_OWNER", "evidence:submit")).toBe(true);
+    expect(can("EVIDENCE_OWNER", "gap:review")).toBe(false);
+    expect(can("ADMINISTRATOR", "admin:operate")).toBe(true);
+  });
+
+  it("limits repeated mutation attempts per actor and action", () => {
+    const user = { id: `usr-rate-${Date.now()}`, name: "Rate Test", email: "rate@example.test", roleTitle: "Administrator", department: "Test", role: "ADMINISTRATOR" as const };
+    enforceMutationRateLimit(user, "unit-test", 2, 60_000);
+    enforceMutationRateLimit(user, "unit-test", 2, 60_000);
+    expect(() => enforceMutationRateLimit(user, "unit-test", 2, 60_000)).toThrow(/Too many/);
+  });
+});

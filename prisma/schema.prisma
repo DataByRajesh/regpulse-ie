@@ -25,6 +25,7 @@ model User {
   evidenceReviewed  EvidenceReview[]       @relation("EvidenceReviewer")
   findingsOwned     AssessmentFinding[]    @relation("FindingOwner")
   auditEvents       AuditEvent[]
+  evidenceFiles     EvidenceFile[]
 }
 
 model RegulatoryFramework {
@@ -167,6 +168,22 @@ model EvidenceSubmission {
   submittedBy            User                     @relation("EvidenceSubmitter", fields: [submittedById], references: [id])
   reviews                EvidenceReview[]
   assessmentLinks        AssessmentEvidenceLink[]
+  files                  EvidenceFile[]
+}
+
+model EvidenceFile {
+  id             String             @id
+  submissionId   String
+  fileName       String
+  contentType    String
+  fileSize       Int
+  storageAdapter String
+  storageKey     String
+  checksum       String
+  uploadedById   String
+  createdAt      DateTime           @default(now())
+  submission     EvidenceSubmission @relation(fields: [submissionId], references: [id])
+  uploadedBy     User               @relation(fields: [uploadedById], references: [id])
 }
 
 model EvidenceReview {

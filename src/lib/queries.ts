@@ -70,7 +70,7 @@ export async function getEvidenceRequests(filters: EvidenceFilters) {
 }
 
 export async function getEvidenceRequest(id: string) {
-  return getPrisma().evidenceRequest.findUnique({ where: { id }, include: { control: true, requirement: true, ownerIdUser: true, requestedBy: true, submissions: { include: { submittedBy: true, reviews: { include: { reviewer: true }, orderBy: { reviewedAt: "desc" } } }, orderBy: { submissionVersion: "desc" } } } });
+  return getPrisma().evidenceRequest.findUnique({ where: { id }, include: { control: true, requirement: true, ownerIdUser: true, requestedBy: true, submissions: { include: { submittedBy: true, files: { include: { uploadedBy: true }, orderBy: { createdAt: "desc" } }, reviews: { include: { reviewer: true }, orderBy: { reviewedAt: "desc" } } }, orderBy: { submissionVersion: "desc" } } } });
 }
 
 export async function getAssessments(filters: AssessmentFilters) {
