@@ -36,11 +36,15 @@ Local defaults are represented in `.env.local.example` and `.env.test.example`:
 - `REGPULSE_STORAGE_ADAPTER=filesystem`
 - `REGPULSE_EVIDENCE_STORAGE_PATH=.regpulse-evidence`
 
-Cloud environments must set:
+Cloud environments are configured with:
 
-- `REGPULSE_SESSION_SECRET` to a high-entropy Vercel secret.
-- `REGPULSE_STORAGE_ADAPTER=vercel-blob` with `BLOB_READ_WRITE_TOKEN` for Vercel Blob evidence-file storage.
+- `REGPULSE_SESSION_SECRET` as a sensitive Vercel secret.
+- `REGPULSE_STORAGE_ADAPTER=vercel-blob`.
+- `BLOB_READ_WRITE_TOKEN` injected from the linked private Vercel Blob store.
 - `REGPULSE_DISABLE_DESTRUCTIVE_RESET=true`.
+- `DATABASE_URL` scoped separately for Preview and Production.
+
+On 2026-07-14, the Phase 2 Preview branch and Production environment both had all required runtime keys present. Sensitive values were verified by presence only; secret values were not printed.
 
 ## Migration
 
@@ -61,20 +65,26 @@ On 2026-07-13, Preview and Production were reseeded with deterministic synthetic
 
 The guarded destructive reset was run against both cloud env files and refused with exit code `1` because the database URLs are not local RegPulse databases.
 
+## Cloud Deployment Checks
+
+On 2026-07-14, private Vercel Blob store `regpulse-ie-evidence-linked` was created and linked to `regpulse-ie` for Preview and Production. Empty unlinked stores created during CLI prompt retries were deleted.
+
+The Phase 2 Preview deployment was redeployed after env configuration:
+
+- Preview URL: `https://regpulse-n5m1adpwv-rajs-projects-6830d68b.vercel.app`
+- Deployment ID: `dpl_Bn6QBHwgtrAW6jDgP6ZBs8BHas1m`
+- Vercel status: `Ready`
+- Recent preview error logs: none found after redeploy
+- Authenticated `vercel curl` fetched `/login` behind Vercel protection and rendered the Phase 2 identity page with seeded users including `Roisin Admin`
+
+Anonymous browser access still lands on the Vercel SSO screen, which confirms preview protection is active. Browser automation could not reuse the CLI's Vercel auth session, so full visual click-through remains a manual protected-preview check.
+
 ## Backup and Recovery Runbook
 
 - PostgreSQL: use the managed Neon/Vercel Postgres point-in-time restore controls for environment-specific recovery, then re-run `pnpm exec prisma migrate deploy` against the restored database before releasing traffic.
 - Evidence files: retain Vercel Blob as the source of truth for uploaded evidence artefacts. Recovery requires restoring database metadata and verifying every `EvidenceFile.storageKey` still resolves in the Blob store.
 - Migrations: all schema changes must be committed under `prisma/migrations`. Rollback is by forward migration or database restore; destructive manual schema edits are prohibited for Preview and Production.
 - Verification: after recovery, run a read-only smoke test, sign in through `/login`, confirm RBAC-protected mutations still record authenticated audit actors, and attach a synthetic evidence file in Preview before Production acceptance.
-
-## Remaining Cloud Gate
-
-The code, migrations and cloud data are ready for deployment, but final Vercel deployment verification requires valid project access for `regpulse-ie`:
-
-- The saved Vercel CLI token returned `The specified token is not valid`.
-- The connected Vercel app could list team `team_eYfFWCwi1Hh0FJoPORmr6pcb`, but it did not expose the `regpulse-ie` project listed in `.vercel/project.json`.
-- `REGPULSE_SESSION_SECRET`, `REGPULSE_STORAGE_ADAPTER=vercel-blob` and `BLOB_READ_WRITE_TOKEN` still need to be confirmed in Vercel Preview and Production runtime env vars before cloud login/upload smoke tests can be accepted.
 
 ## Limitations
 
