@@ -6,8 +6,9 @@ test.beforeEach(async ({ page }) => { await signIn(page); });
 test("Sprint 3 gap closure review journey renders", async ({ page }) => {
   await page.goto("/gaps");
   await expect(page.getByRole("heading", { name: "Gap and remediation queue" })).toBeVisible();
-  await page.getByText("GAP-005").click();
-  await expect(page.getByText("Independent review")).toBeVisible();
+  await page.getByRole("link", { name: /GAP-005/ }).click();
+  await expect(page.getByRole("heading", { name: /GAP-005/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Independent review" })).toBeVisible();
   await page.getByRole("button", { name: "Reject closure" }).click();
   await expect(page.getByText("In progress").first()).toBeVisible();
 });
@@ -15,9 +16,10 @@ test("Sprint 3 gap closure review journey renders", async ({ page }) => {
 test("Sprint 3 incident lifecycle surfaces root cause and closure controls", async ({ page }) => {
   await page.goto("/incidents");
   await expect(page.getByRole("heading", { name: "ICT incident register" })).toBeVisible();
-  await page.getByText("INC-004").click();
-  await expect(page.getByText("Root cause and internal reporting assessment")).toBeVisible();
-  await expect(page.getByText("Create gap from incident")).toBeVisible();
+  await page.getByRole("link", { name: /INC-004/ }).click();
+  await expect(page.getByRole("heading", { name: /INC-004/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Root cause and internal reporting assessment" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create gap from incident" })).toBeVisible();
 });
 
 test("Sprint 3 third-party service highlights missing exit-plan risk", async ({ page }) => {

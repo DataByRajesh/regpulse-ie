@@ -58,7 +58,7 @@ Rollback by promoting the previous Vercel deployment and restoring the correspon
 
 ## Limitations
 
-- No authentication or authorisation is implemented in the app itself.
+- Phase 1 originally shipped before app identity. Phase 2 now provides portfolio-safe identity, RBAC, guarded reset and authenticated smoke coverage.
 - Preview deployment access is Vercel protected by account SSO.
 - Production is a public synthetic portfolio demo; it must not contain real customer, supplier, incident or evidence data.
 - There is no cloud reset endpoint. The local destructive reset script is intentionally blocked for cloud database URLs.

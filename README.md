@@ -1,37 +1,40 @@
 # RegPulse IE
 
-RegPulse IE is a DORA-oriented operational resilience, control evidence and remediation platform for Irish and European FinTech teams. It is a private portfolio demonstration.
+RegPulse IE is a DORA-oriented operational resilience, control evidence and remediation portfolio application for Irish and European FinTech teams. It is a synthetic demo, not legal advice and not a compliance certification tool.
 
-**Disclaimer:** RegPulse IE is a portfolio demonstration and does not provide legal advice or certify regulatory compliance.
+## Final Scope
 
-## Sprint 2 Capabilities
+The completed build covers the full project journey:
 
-Sprint 2 turns the read-only Sprint 1 register into an operational demo workflow:
-
-- Evidence requests from controls and the evidence queue.
-- Evidence ownership, due dates, due-soon, overdue and expired states.
-- Versioned metadata evidence submissions with rejection feedback and resubmission.
-- Independent evidence approval.
-- Control assessments with approved-evidence linking, effectiveness ratings, findings, submission and approval.
-- Audit timelines for evidence and assessments.
-- Dashboard and control-detail integration.
+- Sprint 1: obligation library, control register, deterministic dashboard and read-only navigation.
+- Sprint 2: evidence requests, submissions, independent review, control assessments and audit history.
+- Sprint 3: compliance gaps, remediation actions, accepted risk, ICT incidents and third-party provider/service risk.
+- Sprint 4: management report pack, CSV/JSON/Markdown exports, CI quality gate, final documentation and release packaging.
+- Cloud Phase 1: PostgreSQL runtime, Prisma migrations, Vercel Preview and Production deployment.
+- Cloud Phase 2: portfolio-safe identity, RBAC, guarded reset, mutation rate limiting and Vercel Blob-backed evidence files.
 
 ## Stack
 
-Next.js App Router, TypeScript strict mode, Tailwind CSS, Prisma, SQLite, Zod, Vitest, Playwright and Recharts.
+Next.js App Router, TypeScript strict mode, Tailwind CSS, Prisma, PostgreSQL, Vercel Blob, Vitest, Playwright, ESLint and GitHub Actions.
 
-## Setup
+## Local Setup
 
-```bash
-pnpm install
-pnpm db:generate
+```powershell
+pnpm install --frozen-lockfile
+pnpm db:local:start
+pnpm exec prisma generate
+pnpm exec prisma migrate deploy
 pnpm demo:reset
 pnpm dev
 ```
 
+The app runs at `http://127.0.0.1:3000`. The deterministic demo users are available on `/login`.
+
 ## Quality Gate
 
-```bash
+Run the full local gate before merging release work:
+
+```powershell
 pnpm demo:reset
 pnpm lint
 pnpm typecheck
@@ -40,25 +43,24 @@ pnpm test:e2e
 pnpm build
 ```
 
-## Demo Workflow
+GitHub Actions runs the same install, Prisma, reset, lint, typecheck, Vitest, Playwright and production build path against a PostgreSQL service.
 
-1. Open a control.
-2. Create an evidence request and assign an owner.
-3. Submit evidence metadata.
-4. Start review, reject with feedback, resubmit and approve independently.
-5. Start a control assessment.
-6. Link approved evidence, record effectiveness ratings and findings.
-7. Submit and approve the assessment as a different reviewer.
-8. Inspect audit history.
+## Deployment
+
+Production is deployed on Vercel with a dedicated RegPulse project, PostgreSQL database environment variables and private Blob storage for evidence files. Anonymous destructive reset is blocked outside local/test environments with `REGPULSE_DISABLE_DESTRUCTIVE_RESET=true`.
+
+## Documentation
+
+Key docs live in `docs/`:
+
+- `LOCAL_POSTGRES.md`
+- `CLOUD_PHASE_1_DEPLOYMENT.md`
+- `CLOUD_PHASE_2_HARDENING.md`
+- `SPRINT_3_SCOPE.md`
+- `SPRINT_4_PORTFOLIO_PACKAGING.md`
+- `FINAL_RELEASE_CHECKLIST.md`
+- workflow docs for evidence, assessments, gaps, ICT incidents and third parties
 
 ## Limitations
 
-No authentication, no real file uploads, no cloud storage, no notifications, no gap/remediation workflow, synthetic data only, local SQLite only, and simplified DORA-oriented interpretation only.
-
-## Sprint 3
-
-Sprint 3 adds compliance gaps, remediation actions, closure evidence, independent review, accepted risk, ICT incidents, ICT third-party services, dashboard integration and deterministic seed scenarios. See docs/SPRINT_3_SCOPE.md and the workflow docs for details.
-
-## Local PostgreSQL Phase 1
-
-Phase 1 migrates the local runtime from SQLite to PostgreSQL using Docker Compose. Use pnpm db:local:start, pnpm db:migrate, pnpm demo:reset, and pnpm dev. See docs/LOCAL_POSTGRES.md and docs/CLOUD_PHASE_1_DEPLOYMENT.md.
+RegPulse IE uses synthetic data and simplified DORA-oriented interpretations. It does not provide legal advice, regulatory certification, production SSO, notifications, background jobs or a real regulated institution operating model.
